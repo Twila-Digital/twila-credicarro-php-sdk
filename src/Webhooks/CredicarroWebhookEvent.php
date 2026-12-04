@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use SensitiveParameter;
 use Twila\Credicarro\Errors\CredicarroWebhookSignatureException;
 use Twila\Credicarro\Internal\Mapping\ProposalMapper;
+use Twila\Credicarro\Internal\Mapping\SellerMapper;
 use Twila\Credicarro\Internal\Mapping\Wire;
 use Twila\Credicarro\Proposals\ProposalStatus;
 
@@ -82,7 +83,7 @@ final class CredicarroWebhookEvent
             Wire::nullableString($wire, 'motivo_recusa'),
             Wire::nullableString($wire, 'data_evento'),
             ProposalMapper::participantFromWire(Wire::object($wire, 'comprador'), 'cpf'),
-            ProposalMapper::participantFromWire(Wire::object($wire, 'vendedor'), 'cpf'),
+            SellerMapper::stateFromWire(Wire::object($wire, 'vendedor')),
             ProposalMapper::participantFromWire(Wire::object($wire, 'loja'), 'cnpj'),
             $isDetailed
         );

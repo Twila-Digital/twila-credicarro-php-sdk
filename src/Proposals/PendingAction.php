@@ -18,7 +18,7 @@ final class PendingAction
     /** @var string um dos PendingActionKind::* */
     public $kind;
 
-    /** @var array<int, int> códigos de DocumentType (vazio para dados do veículo e conta de recebimento) */
+    /** @var array<int, int> códigos de DocumentType (vazio fora das etapas de documentos) */
     public $documentTypes;
 
     /**

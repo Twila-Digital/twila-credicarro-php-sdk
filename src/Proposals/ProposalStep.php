@@ -24,6 +24,8 @@ final class ProposalStep
     public const SIGNATURE = 10;
     public const PAYMENT = 11;
     public const PROPOSAL_COMPLETED = 12;
+    public const SELLER_ACCEPTANCE = 13;
+    public const COMPANY_DETAILS = 14;
     public const UNKNOWN = -1;
 
     private const NAMES = [
@@ -40,6 +42,8 @@ final class ProposalStep
         self::SIGNATURE => 'ASSINATURA',
         self::PAYMENT => 'PAGAMENTO',
         self::PROPOSAL_COMPLETED => 'PROPOSTA_FINALIZADA',
+        self::SELLER_ACCEPTANCE => 'ACEITE_VENDEDOR',
+        self::COMPANY_DETAILS => 'DADOS_EMPRESA',
     ];
 
     private function __construct()

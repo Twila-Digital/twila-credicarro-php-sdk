@@ -57,6 +57,7 @@ final class EnumsTest extends TestCase
             0 => 'INDEFINIDO', 1 => 'PROPOSTA_CRIADA', 2 => 'PROPOSTA_APROVADA', 3 => 'NOTIFICACAO_VENDEDOR',
             4 => 'ANALISE_BIOMETRIA', 5 => 'CONTA_RECEBIMENTO', 6 => 'ENVIO_DOCUMENTOS', 7 => 'CORRECAO_DOCUMENTOS',
             8 => 'DADOS_VEICULO', 9 => 'VISTORIA', 10 => 'ASSINATURA', 11 => 'PAGAMENTO', 12 => 'PROPOSTA_FINALIZADA',
+            13 => 'ACEITE_VENDEDOR', 14 => 'DADOS_EMPRESA',
         ];
 
         foreach ($names as $code => $name) {
@@ -65,7 +66,7 @@ final class EnumsTest extends TestCase
         }
 
         self::assertSame(ProposalStep::UNDEFINED, 0);
-        self::assertSame(ProposalStep::UNKNOWN, ProposalStep::fromWireValue(13));
+        self::assertSame(ProposalStep::UNKNOWN, ProposalStep::fromWireValue(15));
         self::assertSame(ProposalStep::UNKNOWN, ProposalStep::fromWireValue(-5));
     }
 
@@ -122,6 +123,8 @@ final class EnumsTest extends TestCase
             ProposalEventReason::DOCUMENTS_CHANGED,
             ProposalEventReason::fromWireName('DOCUMENTOS_ALTERADOS')
         );
+        self::assertSame(ProposalEventReason::SELLER_ACCEPTED, ProposalEventReason::fromWireName('VENDEDOR_ACEITOU'));
+        self::assertSame(ProposalEventReason::SELLER_REJECTED, ProposalEventReason::fromWireName('VENDEDOR_RECUSOU'));
         self::assertSame(ProposalEventReason::UNKNOWN, ProposalEventReason::fromWireName('OUTRO'));
     }
 

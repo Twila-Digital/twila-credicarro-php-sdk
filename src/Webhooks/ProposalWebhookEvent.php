@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Twila\Credicarro\Webhooks;
 
 use Twila\Credicarro\Proposals\ProposalParticipantState;
+use Twila\Credicarro\Proposals\ProposalSellerState;
 
 /**
  * Notificação do webhook de proposta. O payload v1 traz só `proposalId` e o status; o payload v2 (`isDetailed`)
@@ -39,7 +40,7 @@ final class ProposalWebhookEvent
     /** @var ProposalParticipantState|null `comprador` */
     public $buyer;
 
-    /** @var ProposalParticipantState|null `vendedor` (hoje sempre null) */
+    /** @var ProposalSellerState|null `vendedor` (só na intermediação) */
     public $seller;
 
     /** @var ProposalParticipantState|null `loja` */
@@ -58,7 +59,7 @@ final class ProposalWebhookEvent
         ?string $refusalReason,
         ?string $eventDate,
         ?ProposalParticipantState $buyer,
-        ?ProposalParticipantState $seller,
+        ?ProposalSellerState $seller,
         ?ProposalParticipantState $store,
         bool $isDetailed
     ) {

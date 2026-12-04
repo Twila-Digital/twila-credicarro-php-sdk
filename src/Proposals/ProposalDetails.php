@@ -45,11 +45,14 @@ final class ProposalDetails
     /** @var ProposalParticipantState|null `comprador` */
     public $buyer;
 
-    /** @var ProposalParticipantState|null `vendedor` */
+    /** @var ProposalSellerState|null `vendedor` (só na intermediação) */
     public $seller;
 
     /** @var ProposalParticipantState|null `loja` */
     public $store;
+
+    /** @var bool `intermediacao` — proposta de intermediação, com um vendedor terceiro */
+    public $isIntermediation;
 
     public function __construct(
         string $id,
@@ -64,8 +67,9 @@ final class ProposalDetails
         ?string $refusalReason,
         ?string $biometryLink,
         ?ProposalParticipantState $buyer,
-        ?ProposalParticipantState $seller,
-        ?ProposalParticipantState $store
+        ?ProposalSellerState $seller,
+        ?ProposalParticipantState $store,
+        bool $isIntermediation = false
     ) {
         $this->id = $id;
         $this->number = $number;
@@ -81,12 +85,12 @@ final class ProposalDetails
         $this->buyer = $buyer;
         $this->seller = $seller;
         $this->store = $store;
+        $this->isIntermediation = $isIntermediation;
     }
 
     /**
-     * Ações que o seu sistema precisa executar agora: só participantes cuja etapa ativa tem o integrador como
-     * responsável. Etapa 6 gera `SEND_DOCUMENTS` (documentos pendentes), 7 gera `CORRECT_DOCUMENTS` (documentos
-     * inválidos), 8 gera `SEND_VEHICLE_DETAILS` e 5 gera `SEND_DEPOSIT_ACCOUNT`.
+     * Ações que o seu sistema precisa executar agora, por participante. Veja `PendingActionKind` para a ação de cada
+     * etapa.
      *
      * @return array<int, PendingAction>
      */

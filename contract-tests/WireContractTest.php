@@ -22,6 +22,12 @@ use Twila\Credicarro\Proposals\DocumentFile;
 use Twila\Credicarro\Proposals\DocumentType;
 use Twila\Credicarro\Proposals\ProposalDocumentUpload;
 use Twila\Credicarro\Proposals\ProposalParticipant;
+use Twila\Credicarro\Proposals\SellerCompany;
+use Twila\Credicarro\Proposals\SellerDecision;
+use Twila\Credicarro\Proposals\SellerDepositAccount;
+use Twila\Credicarro\Proposals\SellerDetails;
+use Twila\Credicarro\Proposals\SellerNotificationRequest;
+use Twila\Credicarro\Proposals\SellerPersonType;
 use Twila\Credicarro\Proposals\VehicleDetails;
 use Twila\Credicarro\Simulations\CreateFinancingSimulationRequest;
 use Twila\Credicarro\Simulations\CreateFinancingWithoutCpfRequest;
@@ -402,6 +408,41 @@ final class WireContractTest extends TestCase
                     new ProposalDocumentUpload(ProposalParticipant::BUYER, DocumentType::CNH, $file)
                 );
             }],
+            'proposals.requestSellerNotification' => ['POST /v2/proposal/{propostaId}/seller/notification', static function (CredicarroClient $c) {
+                $c->proposals->requestSellerNotification(
+                    self::UUID,
+                    new SellerNotificationRequest(SellerPersonType::INDIVIDUAL, 'vendedor@exemplo.com', '+55 (11) 99999-9999')
+                );
+            }],
+            'proposals.sendSeller' => ['POST /v2/proposal/{propostaId}/seller', static function (CredicarroClient $c) {
+                $c->proposals->sendSeller(self::UUID, new SellerDetails(
+                    SellerPersonType::INDIVIDUAL,
+                    'Maria da Silva',
+                    'vendedor@exemplo.com',
+                    '+55 (11) 99999-9999',
+                    '98765432100',
+                    '11222333000181'
+                ));
+            }],
+            'proposals.sendSellerDecision' => ['POST /v2/proposal/{propostaId}/seller/decision', static function (CredicarroClient $c) {
+                $c->proposals->sendSellerDecision(self::UUID, SellerDecision::ACCEPTED);
+            }],
+            'proposals.sendSellerDepositAccount' => ['POST /v2/proposal/{propostaId}/seller/deposit-account', static function (CredicarroClient $c) {
+                $c->proposals->sendSellerDepositAccount(
+                    self::UUID,
+                    new SellerDepositAccount('98765432100', '001', '1234', '5', '123456', '7', DepositAccountType::CHECKING)
+                );
+            }],
+            'proposals.sendSellerCompany' => ['POST /v2/proposal/{propostaId}/seller/company', static function (CredicarroClient $c) {
+                $c->proposals->sendSellerCompany(self::UUID, new SellerCompany(
+                    'Loja Exemplo LTDA',
+                    'Loja Exemplo',
+                    '11222333000181',
+                    'contato@exemplo.com',
+                    '+55 (11) 99999-9999',
+                    '2020-01-01'
+                ));
+            }],
             'webhooks.create' => ['POST /v1/webhook', static function (CredicarroClient $c) {
                 return $c->webhooks->create(new CreateWebhookRequest(
                     WebhookType::PROPOSAL,
@@ -672,6 +713,27 @@ final class WireContractTest extends TestCase
         $deposit = self::spec()['paths']['/v2/proposal/{propostaId}/deposit-account']['post']['requestBody']['content']
             ['application/json']['schema']['properties']['tipoConta']['enum'];
         self::assertSame($deposit, \Twila\Credicarro\Proposals\DepositAccountType::values());
+
+        $sellerPath = self::spec()['paths']['/v2/proposal/{propostaId}/seller']['post']['requestBody']['content']
+            ['application/json']['schema']['properties'];
+        self::assertSame($sellerPath['tipo_pessoa']['enum'], SellerPersonType::values());
+        self::assertSame($schemas['ProposalV2Seller']['properties']['tipo_pessoa']['enum'], SellerPersonType::values());
+
+        $decision = self::spec()['paths']['/v2/proposal/{propostaId}/seller/decision']['post']['requestBody']['content']
+            ['application/json']['schema']['properties']['decisao']['enum'];
+        self::assertSame($decision, SellerDecision::values());
+        self::assertSame(
+            $schemas['ProposalV2Seller']['properties']['decisao']['enum'],
+            [SellerDecision::INFORMED, SellerDecision::ACCEPTED, SellerDecision::REJECTED]
+        );
+
+        $sellerDeposit = self::spec()['paths']['/v2/proposal/{propostaId}/seller/deposit-account']['post']['requestBody']
+            ['content']['application/json']['schema']['properties']['tipoConta']['enum'];
+        self::assertSame($sellerDeposit, \Twila\Credicarro\Proposals\DepositAccountType::values());
+
+        foreach ($schemas['ProposalV2Seller']['properties']['biometria']['enum'] as $index => $name) {
+            self::assertSame($index, \Twila\Credicarro\Proposals\BiometryStatus::fromWireName($name), $name);
+        }
 
         $document = self::spec()['paths']['/v2/proposal/{propostaId}/document']['post']['requestBody']['content']
             ['application/json']['schema']['properties']['participante']['enum'];

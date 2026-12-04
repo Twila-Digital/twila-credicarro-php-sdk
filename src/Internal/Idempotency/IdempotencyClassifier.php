@@ -24,7 +24,7 @@ final class IdempotencyClassifier
     ];
 
     private const REPLACE_SEMANTICS_PATTERNS = [
-        '#^v2/proposal/[^/]+/(vehicle-detail|deposit-account)$#',
+        '#^v2/proposal/[^/]+/(vehicle-detail|deposit-account|seller/deposit-account)$#',
     ];
 
     private const READ_ONLY_POST_PATTERNS = [

@@ -14,7 +14,7 @@ final class PendingActionResolver
      */
     public static function resolve(
         ?ProposalParticipantState $buyer,
-        ?ProposalParticipantState $seller,
+        ?ProposalSellerState $seller,
         ?ProposalParticipantState $store
     ): array {
         $participants = [
@@ -41,6 +41,10 @@ final class PendingActionResolver
         }
 
         $active = $state->activeStep;
+        if (self::awaitsSellerDecision($participant, $active)) {
+            return new PendingAction($participant, $active->step, PendingActionKind::SEND_SELLER_DECISION);
+        }
+
         if ($active->actionOwner !== ActionOwner::INTEGRATOR) {
             return null;
         }
@@ -63,10 +67,29 @@ final class PendingActionResolver
             case ProposalStep::VEHICLE_DETAILS:
                 return new PendingAction($participant, $active->step, PendingActionKind::SEND_VEHICLE_DETAILS);
             case ProposalStep::DEPOSIT_ACCOUNT:
-                return new PendingAction($participant, $active->step, PendingActionKind::SEND_DEPOSIT_ACCOUNT);
+                $kind = $participant === ProposalParticipant::SELLER
+                    ? PendingActionKind::SEND_SELLER_DEPOSIT_ACCOUNT
+                    : PendingActionKind::SEND_DEPOSIT_ACCOUNT;
+
+                return new PendingAction($participant, $active->step, $kind);
+            case ProposalStep::SELLER_NOTIFICATION:
+                return $participant === ProposalParticipant::STORE
+                    ? new PendingAction($participant, $active->step, PendingActionKind::NOTIFY_SELLER)
+                    : null;
+            case ProposalStep::COMPANY_DETAILS:
+                return $participant === ProposalParticipant::SELLER
+                    ? new PendingAction($participant, $active->step, PendingActionKind::SEND_SELLER_COMPANY)
+                    : null;
             default:
                 return null;
         }
+    }
+
+    private static function awaitsSellerDecision(string $participant, ActiveStep $active): bool
+    {
+        return $participant === ProposalParticipant::SELLER
+            && $active->step === ProposalStep::SELLER_ACCEPTANCE
+            && $active->actionOwner === ActionOwner::CUSTOMER;
     }
 
     /**

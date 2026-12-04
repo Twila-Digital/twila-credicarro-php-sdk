@@ -14,12 +14,16 @@ final class ProposalEventReason
     public const STATUS_CHANGED = 1;
     public const STEPS_CHANGED = 2;
     public const DOCUMENTS_CHANGED = 3;
+    public const SELLER_ACCEPTED = 4;
+    public const SELLER_REJECTED = 5;
     public const UNKNOWN = -1;
 
     private const NAMES = [
         self::STATUS_CHANGED => 'STATUS_ALTERADO',
         self::STEPS_CHANGED => 'ETAPAS_ALTERADAS',
         self::DOCUMENTS_CHANGED => 'DOCUMENTOS_ALTERADOS',
+        self::SELLER_ACCEPTED => 'VENDEDOR_ACEITOU',
+        self::SELLER_REJECTED => 'VENDEDOR_RECUSOU',
     ];
 
     private function __construct()
