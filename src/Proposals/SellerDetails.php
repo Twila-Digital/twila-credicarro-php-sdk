@@ -23,7 +23,7 @@ final class SellerDetails
     public $email;
 
     /** @var string celular no formato `+55 (DD) 99999-9999` (`celular`) */
-    public $mobilePhone;
+    public $phoneNumber;
 
     /** @var string|null CPF do vendedor pessoa física (`cpf`) */
     public $cpf;
@@ -35,7 +35,7 @@ final class SellerDetails
         string $personType,
         string $name,
         string $email,
-        string $mobilePhone,
+        string $phoneNumber,
         #[\SensitiveParameter]
         ?string $cpf = null,
         ?string $cnpj = null
@@ -43,7 +43,7 @@ final class SellerDetails
         $this->personType = $personType;
         $this->name = $name;
         $this->email = $email;
-        $this->mobilePhone = $mobilePhone;
+        $this->phoneNumber = $phoneNumber;
         $this->cpf = $cpf;
         $this->cnpj = $cnpj;
     }
@@ -56,17 +56,17 @@ final class SellerDetails
         #[\SensitiveParameter]
         string $cpf,
         string $email,
-        string $mobilePhone
+        string $phoneNumber
     ): self {
-        return new self(SellerPersonType::INDIVIDUAL, $name, $email, $mobilePhone, $cpf);
+        return new self(SellerPersonType::INDIVIDUAL, $name, $email, $phoneNumber, $cpf);
     }
 
     /**
      * Vendedor lojista.
      */
-    public static function company(string $name, string $cnpj, string $email, string $mobilePhone): self
+    public static function company(string $name, string $cnpj, string $email, string $phoneNumber): self
     {
-        return new self(SellerPersonType::COMPANY, $name, $email, $mobilePhone, null, $cnpj);
+        return new self(SellerPersonType::COMPANY, $name, $email, $phoneNumber, null, $cnpj);
     }
 
     /**
@@ -77,7 +77,7 @@ final class SellerDetails
         return [
             'cpf' => 'cpf',
             'email' => 'full',
-            'mobilePhone' => 'full',
+            'phoneNumber' => 'full',
         ];
     }
 }

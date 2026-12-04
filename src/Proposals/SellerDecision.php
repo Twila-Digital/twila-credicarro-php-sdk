@@ -11,7 +11,7 @@ final class SellerDecision
 {
     public const INFORMED = 'INFORMADO';
     public const ACCEPTED = 'ACEITO';
-    public const REFUSED = 'RECUSADO';
+    public const REJECTED = 'RECUSADO';
 
     private function __construct()
     {
@@ -24,6 +24,6 @@ final class SellerDecision
      */
     public static function values(): array
     {
-        return [self::ACCEPTED, self::REFUSED];
+        return [self::ACCEPTED, self::REJECTED];
     }
 }

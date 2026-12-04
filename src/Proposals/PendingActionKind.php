@@ -22,9 +22,12 @@ final class PendingActionKind
     public const SEND_DEPOSIT_ACCOUNT = 'SendDepositAccount';
 
     /** Etapa `NOTIFICACAO_VENDEDOR` (3) da loja: `requestSellerNotification()` ou `sendSeller()`. */
-    public const SEND_SELLER = 'SendSeller';
+    public const NOTIFY_SELLER = 'NotifySeller';
 
-    /** Etapa `ACEITE_VENDEDOR` (13) com `decisao` `INFORMADO`: `sendSellerDecision()` só na notificação própria. */
+    /**
+     * Etapa `ACEITE_VENDEDOR` (13) do vendedor: `sendSellerDecision()` só na notificação própria; na notificação pela
+     * Credicarro, aguarde o vendedor.
+     */
     public const SEND_SELLER_DECISION = 'SendSellerDecision';
 
     /** Etapa `CONTA_RECEBIMENTO` (5) do vendedor: `sendSellerDepositAccount()`. */

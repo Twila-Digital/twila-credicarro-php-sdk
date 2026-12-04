@@ -212,7 +212,7 @@ final class IntermediationTest extends TestCase
         ]);
 
         try {
-            $h->client->proposals->sendSellerDecision(self::ID, SellerDecision::REFUSED);
+            $h->client->proposals->sendSellerDecision(self::ID, SellerDecision::REJECTED);
             self::fail('Esperava CredicarroBusinessRuleException.');
         } catch (CredicarroBusinessRuleException $e) {
             self::assertSame('Seller.Integration.DecisionOnlySelfManaged', $e->getErrorCode());
@@ -400,7 +400,7 @@ final class IntermediationTest extends TestCase
         self::assertCount(1, $actions);
         self::assertSame(ProposalParticipant::STORE, $actions[0]->participant);
         self::assertSame(ProposalStep::SELLER_NOTIFICATION, $actions[0]->step);
-        self::assertSame(PendingActionKind::SEND_SELLER, $actions[0]->kind);
+        self::assertSame(PendingActionKind::NOTIFY_SELLER, $actions[0]->kind);
     }
 
     public function testInformedSellerAwaitsTheDecision(): void
@@ -443,11 +443,12 @@ final class IntermediationTest extends TestCase
         self::assertSame(PendingActionKind::SEND_SELLER_COMPANY, $company[0]->kind);
     }
 
-    public function testSellerWaitingForOthersProducesNothing(): void
+    public function testClosedProposalProducesNoSellerActions(): void
     {
-        $actions = $this->fetch(['vendedor' => self::participant(13, 'ACEITE_VENDEDOR', 1, [
-            'decisao' => 'ACEITO',
-        ])])->getPendingActions();
+        $actions = $this->fetch([
+            'loja' => self::participant(3, 'NOTIFICACAO_VENDEDOR', 0),
+            'vendedor' => self::participant(13, 'ACEITE_VENDEDOR', 0, ['decisao' => 'INFORMADO']),
+        ])->getPendingActions();
 
         self::assertSame([], $actions);
     }
@@ -471,7 +472,7 @@ final class IntermediationTest extends TestCase
         self::assertSame(SellerDecision::ACCEPTED, $event->seller->decision);
         self::assertNotNull($event->seller->company);
         self::assertSame(
-            ProposalEventReason::SELLER_REFUSED,
+            ProposalEventReason::SELLER_REJECTED,
             ProposalEventReason::fromWireName('VENDEDOR_RECUSOU')
         );
     }

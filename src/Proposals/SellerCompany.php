@@ -22,7 +22,7 @@ final class SellerCompany
     public $email;
 
     /** @var string telefone no formato `+55 (DD) 99999-9999` (`telefone`) */
-    public $phone;
+    public $phoneNumber;
 
     /** @var string data de abertura `AAAA-MM-DD`, não futura (`data_abertura`) */
     public $openingDate;
@@ -32,14 +32,14 @@ final class SellerCompany
         string $tradeName,
         string $cnpj,
         string $email,
-        string $phone,
+        string $phoneNumber,
         string $openingDate
     ) {
         $this->legalName = $legalName;
         $this->tradeName = $tradeName;
         $this->cnpj = $cnpj;
         $this->email = $email;
-        $this->phone = $phone;
+        $this->phoneNumber = $phoneNumber;
         $this->openingDate = $openingDate;
     }
 }

@@ -124,7 +124,7 @@ final class EnumsTest extends TestCase
             ProposalEventReason::fromWireName('DOCUMENTOS_ALTERADOS')
         );
         self::assertSame(ProposalEventReason::SELLER_ACCEPTED, ProposalEventReason::fromWireName('VENDEDOR_ACEITOU'));
-        self::assertSame(ProposalEventReason::SELLER_REFUSED, ProposalEventReason::fromWireName('VENDEDOR_RECUSOU'));
+        self::assertSame(ProposalEventReason::SELLER_REJECTED, ProposalEventReason::fromWireName('VENDEDOR_RECUSOU'));
         self::assertSame(ProposalEventReason::UNKNOWN, ProposalEventReason::fromWireName('OUTRO'));
     }
 

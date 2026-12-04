@@ -41,7 +41,7 @@ final class PendingActionResolver
         }
 
         $active = $state->activeStep;
-        if (self::awaitsSellerDecision($state)) {
+        if (self::awaitsSellerDecision($participant, $active)) {
             return new PendingAction($participant, $active->step, PendingActionKind::SEND_SELLER_DECISION);
         }
 
@@ -73,20 +73,23 @@ final class PendingActionResolver
 
                 return new PendingAction($participant, $active->step, $kind);
             case ProposalStep::SELLER_NOTIFICATION:
-                return new PendingAction($participant, $active->step, PendingActionKind::SEND_SELLER);
+                return $participant === ProposalParticipant::STORE
+                    ? new PendingAction($participant, $active->step, PendingActionKind::NOTIFY_SELLER)
+                    : null;
             case ProposalStep::COMPANY_DETAILS:
-                return new PendingAction($participant, $active->step, PendingActionKind::SEND_SELLER_COMPANY);
+                return $participant === ProposalParticipant::SELLER
+                    ? new PendingAction($participant, $active->step, PendingActionKind::SEND_SELLER_COMPANY)
+                    : null;
             default:
                 return null;
         }
     }
 
-    private static function awaitsSellerDecision(ProposalParticipantState $state): bool
+    private static function awaitsSellerDecision(string $participant, ActiveStep $active): bool
     {
-        return $state instanceof ProposalSellerState
-            && $state->activeStep !== null
-            && $state->activeStep->step === ProposalStep::SELLER_ACCEPTANCE
-            && $state->decision === SellerDecision::INFORMED;
+        return $participant === ProposalParticipant::SELLER
+            && $active->step === ProposalStep::SELLER_ACCEPTANCE
+            && $active->actionOwner === ActionOwner::CUSTOMER;
     }
 
     /**

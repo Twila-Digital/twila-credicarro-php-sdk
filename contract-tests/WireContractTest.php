@@ -699,7 +699,7 @@ final class WireContractTest extends TestCase
         self::assertSame($decision, SellerDecision::values());
         self::assertSame(
             $schemas['ProposalV2Seller']['properties']['decisao']['enum'],
-            [SellerDecision::INFORMED, SellerDecision::ACCEPTED, SellerDecision::REFUSED]
+            [SellerDecision::INFORMED, SellerDecision::ACCEPTED, SellerDecision::REJECTED]
         );
 
         $sellerDeposit = self::spec()['paths']['/v2/proposal/{propostaId}/seller/deposit-account']['post']['requestBody']

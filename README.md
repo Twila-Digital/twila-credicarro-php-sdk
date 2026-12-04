@@ -191,7 +191,7 @@ $client->proposals->uploadDocument(
 
 ### O que enviar: `getPendingActions()`
 
-`ProposalDetails::getPendingActions()` lista, por participante (comprador, vendedor e loja), o que o seu sistema precisa enviar. Considera os participantes cuja etapa ativa tem o integrador como responsável e, na intermediação, o vendedor informado que ainda não decidiu:
+`ProposalDetails::getPendingActions()` lista, por participante (comprador, vendedor e loja), o que o seu sistema precisa enviar. Considera os participantes cuja etapa ativa tem o integrador como responsável e, na intermediação, a etapa `SELLER_ACCEPTANCE` do vendedor (a API não informa o modo de notificação, então a ação aparece nos dois modos):
 
 | Etapa ativa | Participante | Ação (`PendingActionKind`) | Método |
 | --- | --- | --- | --- |
@@ -200,8 +200,8 @@ $client->proposals->uploadDocument(
 | `VEHICLE_DETAILS` (8) | loja, comprador ou vendedor | `SEND_VEHICLE_DETAILS` | `sendVehicleDetails` |
 | `DEPOSIT_ACCOUNT` (5) | comprador | `SEND_DEPOSIT_ACCOUNT` | `sendDepositAccount` |
 | `DEPOSIT_ACCOUNT` (5) | vendedor | `SEND_SELLER_DEPOSIT_ACCOUNT` | `sendSellerDepositAccount` |
-| `SELLER_NOTIFICATION` (3) | loja | `SEND_SELLER` | `requestSellerNotification` ou `sendSeller` |
-| `SELLER_ACCEPTANCE` (13), `decision` = `INFORMADO` | vendedor | `SEND_SELLER_DECISION` | `sendSellerDecision` (só na notificação própria; na notificação pela Credicarro, aguarde o vendedor) |
+| `SELLER_NOTIFICATION` (3) | loja | `NOTIFY_SELLER` | `requestSellerNotification` ou `sendSeller` |
+| `SELLER_ACCEPTANCE` (13) | vendedor | `SEND_SELLER_DECISION` | `sendSellerDecision` (só na notificação própria; na notificação pela Credicarro, aguarde o vendedor) |
 | `COMPANY_DETAILS` (14) | vendedor lojista | `SEND_SELLER_COMPANY` | `sendSellerCompany` |
 
 ### Intermediação (vendedor)
@@ -252,7 +252,7 @@ echo $vendedor->personType, ' ', $vendedor->decision, ' ', $vendedor->biometryLi
 
 O vendedor pessoa física precisa estar cadastrado antes em `customers->upsert` e não pode ser o comprador. `sendSeller` exige o `cpf` para `INDIVIDUAL` e o `cnpj` para `COMPANY` antes de qualquer requisição. Os documentos do vendedor vão por `uploadDocument` com `ProposalParticipant::SELLER`, e os dados do veículo por `sendVehicleDetails`. Na notificação própria, repasse ao vendedor pessoa física o `$vendedor->biometryLink`.
 
-`ProposalSellerState` tem os mesmos campos de `ProposalParticipantState`, mais `personType`, `cnpj`, `decision` (`SellerDecision::INFORMED`, `ACCEPTED` ou `REFUSED`), `decisionDate`, `biometryLink` e `company` (`ProposalSellerCompany`, depois da etapa `COMPANY_DETAILS`).
+`ProposalSellerState` tem os mesmos campos de `ProposalParticipantState`, mais `personType`, `cnpj`, `decision` (`SellerDecision::INFORMED`, `ACCEPTED` ou `REJECTED`), `decisionDate`, `biometryLink` e `company` (`ProposalSellerCompany`, depois da etapa `COMPANY_DETAILS`).
 
 ## Paginação
 
@@ -338,7 +338,7 @@ $evento = CredicarroWebhookEvent::parse(
 
 `parse` confere o header `X-CrediCarro-Signature` (`t={timestamp},v1={assinatura}`), calculando o HMAC-SHA256 de `"{t}.{corpo bruto}"` com o segredo, em comparação de tempo constante, e rejeita timestamps fora da tolerância de 5 minutos (nos dois sentidos; ajuste no quarto argumento). Segredo vazio é sempre inválido, e `t`/`v1` duplicados no header também. O corpo precisa trazer um `id_proposta` UUID válido. Também existem `verifySignature(...)` (devolve `bool`), `verifyAuthorization($recebido, $esperado)` para o header `Authorization` (Basic/Bearer configurado no cadastro; compara os SHA-256 dos dois valores em tempo constante e nunca aceita esperado vazio) e `parseUnverified($corpo)`, só para testes.
 
-`ProposalWebhookEvent` aceita os dois formatos de payload: o v1 (`id_proposta` + status em inglês) e o v2 (retrato completo — `isDetailed` — com `eventReason`, `buyer`, `store` e `seller`, nos mesmos tipos `ProposalParticipantState` e `ProposalSellerState` da consulta da proposta). Na intermediação, `eventReason` também pode ser `ProposalEventReason::SELLER_ACCEPTED` ou `SELLER_REFUSED`. Responda `2xx` rápido e processe de forma assíncrona, deduplicando pelo header `Idempotency-Key` da notificação. O payload do webhook pode chegar fora de ordem e `getPendingActions()` só existe em `ProposalDetails`: ao tratar o evento, **consulte a proposta** (`$client->proposals->get($evento->proposalId)`, `GET v2/proposal/{id}`) e use `getPendingActions()` nela. O **envio de documento roda em job/worker, nunca na requisição web**: o orçamento de uma chamada de upload chega a 180 s e o backoff usa `usleep`, que bloqueia o processo do PHP-FPM.
+`ProposalWebhookEvent` aceita os dois formatos de payload: o v1 (`id_proposta` + status em inglês) e o v2 (retrato completo — `isDetailed` — com `eventReason`, `buyer`, `store` e `seller`, nos mesmos tipos `ProposalParticipantState` e `ProposalSellerState` da consulta da proposta). Na intermediação, `eventReason` também pode ser `ProposalEventReason::SELLER_ACCEPTED` ou `SELLER_REJECTED`. Responda `2xx` rápido e processe de forma assíncrona, deduplicando pelo header `Idempotency-Key` da notificação. O payload do webhook pode chegar fora de ordem e `getPendingActions()` só existe em `ProposalDetails`: ao tratar o evento, **consulte a proposta** (`$client->proposals->get($evento->proposalId)`, `GET v2/proposal/{id}`) e use `getPendingActions()` nela. O **envio de documento roda em job/worker, nunca na requisição web**: o orçamento de uma chamada de upload chega a 180 s e o backoff usa `usleep`, que bloqueia o processo do PHP-FPM.
 
 ## Resiliência
 

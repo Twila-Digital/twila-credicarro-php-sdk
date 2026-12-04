@@ -171,7 +171,7 @@ final class ProposalsClient
 
     /**
      * Registra o aceite ou a recusa do vendedor (`POST v2/proposal/{id}/seller/decision`, 204). Só na notificação
-     * própria, com o vendedor na etapa `ACEITE_VENDEDOR`. `$decision` é `SellerDecision::ACCEPTED` ou `REFUSED`.
+     * própria, com o vendedor na etapa `ACEITE_VENDEDOR`. `$decision` é `SellerDecision::ACCEPTED` ou `REJECTED`.
      */
     public function sendSellerDecision(string $proposalId, string $decision): void
     {

@@ -20,13 +20,13 @@ final class SellerNotificationRequest
     public $email;
 
     /** @var string celular no formato `+55 (DD) 99999-9999` (`celular`) */
-    public $mobilePhone;
+    public $phoneNumber;
 
-    public function __construct(string $personType, string $email, string $mobilePhone)
+    public function __construct(string $personType, string $email, string $phoneNumber)
     {
         $this->personType = $personType;
         $this->email = $email;
-        $this->mobilePhone = $mobilePhone;
+        $this->phoneNumber = $phoneNumber;
     }
 
     /**
@@ -36,7 +36,7 @@ final class SellerNotificationRequest
     {
         return [
             'email' => 'full',
-            'mobilePhone' => 'full',
+            'phoneNumber' => 'full',
         ];
     }
 }

@@ -24,7 +24,7 @@ final class SellerMapper
         return [
             'tipo_pessoa' => $request->personType,
             'email' => $request->email,
-            'celular' => $request->mobilePhone,
+            'celular' => $request->phoneNumber,
         ];
     }
 
@@ -39,7 +39,7 @@ final class SellerMapper
             'cpf' => $seller->cpf,
             'cnpj' => $seller->cnpj,
             'email' => $seller->email,
-            'celular' => $seller->mobilePhone,
+            'celular' => $seller->phoneNumber,
         ]);
     }
 
@@ -77,7 +77,7 @@ final class SellerMapper
             'nome_fantasia' => $company->tradeName,
             'cnpj' => $company->cnpj,
             'email' => $company->email,
-            'telefone' => $company->phone,
+            'telefone' => $company->phoneNumber,
             'data_abertura' => $company->openingDate,
         ];
     }
