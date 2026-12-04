@@ -105,8 +105,9 @@ final class ProposalMapper
             Wire::nullableString($wire, 'motivo_recusa'),
             Wire::nullableString($wire, 'link_biometria'),
             self::participantFromWire(Wire::object($wire, 'comprador'), 'cpf'),
-            self::participantFromWire(Wire::object($wire, 'vendedor'), 'cpf'),
-            self::participantFromWire(Wire::object($wire, 'loja'), 'cnpj')
+            SellerMapper::stateFromWire(Wire::object($wire, 'vendedor')),
+            self::participantFromWire(Wire::object($wire, 'loja'), 'cnpj'),
+            Wire::bool($wire, 'intermediacao')
         );
     }
 

@@ -9,11 +9,11 @@ use Twila\Credicarro\Internal\Masking\MasksSensitiveData;
 /**
  * Situação de um participante (comprador, vendedor ou loja) na proposta ou no webhook.
  */
-final class ProposalParticipantState
+class ProposalParticipantState
 {
     use MasksSensitiveData;
 
-    /** @var string|null CPF (comprador/vendedor) ou CNPJ (loja) */
+    /** @var string|null CPF (comprador e vendedor pessoa física) ou CNPJ (loja e vendedor lojista) */
     public $document;
 
     /** @var int|null um dos BiometryStatus::* (ausente na loja) */

@@ -14,7 +14,7 @@ final class PendingActionResolver
      */
     public static function resolve(
         ?ProposalParticipantState $buyer,
-        ?ProposalParticipantState $seller,
+        ?ProposalSellerState $seller,
         ?ProposalParticipantState $store
     ): array {
         $participants = [
@@ -41,6 +41,10 @@ final class PendingActionResolver
         }
 
         $active = $state->activeStep;
+        if (self::awaitsSellerDecision($state)) {
+            return new PendingAction($participant, $active->step, PendingActionKind::SEND_SELLER_DECISION);
+        }
+
         if ($active->actionOwner !== ActionOwner::INTEGRATOR) {
             return null;
         }
@@ -63,10 +67,26 @@ final class PendingActionResolver
             case ProposalStep::VEHICLE_DETAILS:
                 return new PendingAction($participant, $active->step, PendingActionKind::SEND_VEHICLE_DETAILS);
             case ProposalStep::DEPOSIT_ACCOUNT:
-                return new PendingAction($participant, $active->step, PendingActionKind::SEND_DEPOSIT_ACCOUNT);
+                $kind = $participant === ProposalParticipant::SELLER
+                    ? PendingActionKind::SEND_SELLER_DEPOSIT_ACCOUNT
+                    : PendingActionKind::SEND_DEPOSIT_ACCOUNT;
+
+                return new PendingAction($participant, $active->step, $kind);
+            case ProposalStep::SELLER_NOTIFICATION:
+                return new PendingAction($participant, $active->step, PendingActionKind::SEND_SELLER);
+            case ProposalStep::COMPANY_DETAILS:
+                return new PendingAction($participant, $active->step, PendingActionKind::SEND_SELLER_COMPANY);
             default:
                 return null;
         }
+    }
+
+    private static function awaitsSellerDecision(ProposalParticipantState $state): bool
+    {
+        return $state instanceof ProposalSellerState
+            && $state->activeStep !== null
+            && $state->activeStep->step === ProposalStep::SELLER_ACCEPTANCE
+            && $state->decision === SellerDecision::INFORMED;
     }
 
     /**

@@ -132,7 +132,7 @@ Os valores do cliente (nome, CPF, endereço) precisam bater com os documentos en
 | --- | --- |
 | `$client->customers` | `upsert`, `create`, `upsertAddress`, `upsertProfessionalData` |
 | `$client->simulations` | `getFinancingRange`, `getRefinancingRange`, `createFinancing`, `createRefinancing`, `get`, `list` |
-| `$client->proposals` | `create`, `get`, `list`, `sendVehicleDetails`, `sendDepositAccount`, `uploadDocument` |
+| `$client->proposals` | `create`, `get`, `list`, `sendVehicleDetails`, `sendDepositAccount`, `uploadDocument`, `requestSellerNotification`, `sendSeller`, `sendSellerDecision`, `sendSellerDepositAccount`, `sendSellerCompany` |
 | `$client->webhooks` | `create`, `list`, `update`, `delete` |
 | `$client->v1->simulations` | `getFinancingRange`, `getRefinancingRange`, `createFinancing`, `createRefinancing` (rotas v1, sem `cnpjLoja`) |
 | `$client->v1->proposals` | `create`, `get` (rotas v1) |
@@ -158,9 +158,10 @@ O SDK gera um `Idempotency-Key` (UUID) por chamada lógica — e reaproveita **a
 | --- | --- |
 | Todo `GET`, geração de token | Sim |
 | `POST` com `Idempotency-Key` (automática ou informada) | Sim, com a mesma chave |
-| `sendVehicleDetails`, `sendDepositAccount` (reenviar substitui) | Sim |
+| `sendVehicleDetails`, `sendDepositAccount`, `sendSellerDepositAccount` (reenviar substitui) | Sim |
 | `webhooks->update`, `webhooks->delete` | Sim |
 | `customers->upsert` sem chave | **Não** |
+| `requestSellerNotification`, `sendSeller`, `sendSellerDecision`, `sendSellerCompany` | **Não** (as rotas não aceitam chave): consulte a proposta antes de tentar de novo |
 | `webhooks->create` | **Não** (a rota não aceita chave): consulte `webhooks->list()` antes de tentar de novo |
 
 Falhas transitórias: `408`, `429` (respeitando `Retry-After`), `500`, `502`, `503`, `504`, falha de rede e timeout de tentativa. Nenhum outro `4xx` é repetido. Redirects (`3xx`) nunca são seguidos: viram `CredicarroApiException`.
@@ -190,14 +191,68 @@ $client->proposals->uploadDocument(
 
 ### O que enviar: `getPendingActions()`
 
-`ProposalDetails::getPendingActions()` lista, só para os participantes cuja etapa ativa tem o integrador como responsável, o que precisa ser enviado:
+`ProposalDetails::getPendingActions()` lista, por participante (comprador, vendedor e loja), o que o seu sistema precisa enviar. Considera os participantes cuja etapa ativa tem o integrador como responsável e, na intermediação, o vendedor informado que ainda não decidiu:
 
-| Etapa ativa | Ação (`PendingActionKind`) |
+| Etapa ativa | Participante | Ação (`PendingActionKind`) | Método |
+| --- | --- | --- | --- |
+| `DOCUMENT_SUBMISSION` (6) | qualquer | `SEND_DOCUMENTS` — tipos de documento com status `PENDING` | `uploadDocument` |
+| `DOCUMENT_CORRECTION` (7) | qualquer | `CORRECT_DOCUMENTS` — tipos com status `INVALID` | `uploadDocument` |
+| `VEHICLE_DETAILS` (8) | loja, comprador ou vendedor | `SEND_VEHICLE_DETAILS` | `sendVehicleDetails` |
+| `DEPOSIT_ACCOUNT` (5) | comprador | `SEND_DEPOSIT_ACCOUNT` | `sendDepositAccount` |
+| `DEPOSIT_ACCOUNT` (5) | vendedor | `SEND_SELLER_DEPOSIT_ACCOUNT` | `sendSellerDepositAccount` |
+| `SELLER_NOTIFICATION` (3) | loja | `SEND_SELLER` | `requestSellerNotification` ou `sendSeller` |
+| `SELLER_ACCEPTANCE` (13), `decision` = `INFORMADO` | vendedor | `SEND_SELLER_DECISION` | `sendSellerDecision` (só na notificação própria; na notificação pela Credicarro, aguarde o vendedor) |
+| `COMPANY_DETAILS` (14) | vendedor lojista | `SEND_SELLER_COMPANY` | `sendSellerCompany` |
+
+### Intermediação (vendedor)
+
+Na proposta de intermediação (`$proposta->isIntermediation`), quem vende o veículo é um terceiro: uma pessoa física ou um lojista. Com a proposta aprovada, a loja fica em `SELLER_NOTIFICATION` (3). O modo de notificação da sua organização é configurado pela Credicarro e define as rotas:
+
+| Modo | Rotas |
 | --- | --- |
-| `DOCUMENT_SUBMISSION` (6) | `SEND_DOCUMENTS` — tipos de documento com status `PENDING` |
-| `DOCUMENT_CORRECTION` (7) | `CORRECT_DOCUMENTS` — tipos com status `INVALID` |
-| `VEHICLE_DETAILS` (8) | `SEND_VEHICLE_DETAILS` |
-| `DEPOSIT_ACCOUNT` (5) | `SEND_DEPOSIT_ACCOUNT` |
+| Notificação pela Credicarro | `requestSellerNotification` **ou** `sendSeller` (uma das duas); o vendedor decide pelo convite |
+| Notificação própria | `sendSeller` e depois `sendSellerDecision` |
+
+```php
+use Twila\Credicarro\Proposals\DepositAccountType;
+use Twila\Credicarro\Proposals\SellerCompany;
+use Twila\Credicarro\Proposals\SellerDecision;
+use Twila\Credicarro\Proposals\SellerDepositAccount;
+use Twila\Credicarro\Proposals\SellerDetails;
+use Twila\Credicarro\Proposals\SellerNotificationRequest;
+use Twila\Credicarro\Proposals\SellerPersonType;
+
+// Notificação pela Credicarro (202)
+$client->proposals->requestSellerNotification(
+    $propostaId,
+    new SellerNotificationRequest(SellerPersonType::INDIVIDUAL, 'vendedor@exemplo.com', '+55 (11) 99999-9999')
+);
+
+// Notificação própria: informe o vendedor (201) e registre a decisão (204)
+$client->proposals->sendSeller(
+    $propostaId,
+    SellerDetails::individual('Maria da Silva', '98765432100', 'vendedor@exemplo.com', '+55 (11) 99999-9999')
+    // lojista: SellerDetails::company('Loja Exemplo LTDA', '11222333000181', $email, $celular)
+);
+$client->proposals->sendSellerDecision($propostaId, SellerDecision::ACCEPTED);
+
+// Etapas do vendedor
+$client->proposals->sendSellerDepositAccount(
+    $propostaId,
+    new SellerDepositAccount('98765432100', '001', '1234', '5', '123456', '7', DepositAccountType::CHECKING)
+);
+$client->proposals->sendSellerCompany(
+    $propostaId,
+    new SellerCompany('Loja Exemplo LTDA', 'Loja Exemplo', '11222333000181', 'contato@exemplo.com', '+55 (11) 99999-9999', '2020-01-01')
+);
+
+$vendedor = $client->proposals->get($propostaId)->seller; // ProposalSellerState
+echo $vendedor->personType, ' ', $vendedor->decision, ' ', $vendedor->biometryLink ?? '', PHP_EOL;
+```
+
+O vendedor pessoa física precisa estar cadastrado antes em `customers->upsert` e não pode ser o comprador. `sendSeller` exige o `cpf` para `INDIVIDUAL` e o `cnpj` para `COMPANY` antes de qualquer requisição. Os documentos do vendedor vão por `uploadDocument` com `ProposalParticipant::SELLER`, e os dados do veículo por `sendVehicleDetails`. Na notificação própria, repasse ao vendedor pessoa física o `$vendedor->biometryLink`.
+
+`ProposalSellerState` tem os mesmos campos de `ProposalParticipantState`, mais `personType`, `cnpj`, `decision` (`SellerDecision::INFORMED`, `ACCEPTED` ou `REFUSED`), `decisionDate`, `biometryLink` e `company` (`ProposalSellerCompany`, depois da etapa `COMPANY_DETAILS`).
 
 ## Paginação
 
@@ -283,7 +338,7 @@ $evento = CredicarroWebhookEvent::parse(
 
 `parse` confere o header `X-CrediCarro-Signature` (`t={timestamp},v1={assinatura}`), calculando o HMAC-SHA256 de `"{t}.{corpo bruto}"` com o segredo, em comparação de tempo constante, e rejeita timestamps fora da tolerância de 5 minutos (nos dois sentidos; ajuste no quarto argumento). Segredo vazio é sempre inválido, e `t`/`v1` duplicados no header também. O corpo precisa trazer um `id_proposta` UUID válido. Também existem `verifySignature(...)` (devolve `bool`), `verifyAuthorization($recebido, $esperado)` para o header `Authorization` (Basic/Bearer configurado no cadastro; compara os SHA-256 dos dois valores em tempo constante e nunca aceita esperado vazio) e `parseUnverified($corpo)`, só para testes.
 
-`ProposalWebhookEvent` aceita os dois formatos de payload: o v1 (`id_proposta` + status em inglês) e o v2 (retrato completo — `isDetailed` — com `eventReason`, `buyer`, `store` e `seller`, no mesmo tipo `ProposalParticipantState` da consulta da proposta). Responda `2xx` rápido e processe de forma assíncrona, deduplicando pelo header `Idempotency-Key` da notificação. O payload do webhook pode chegar fora de ordem e `getPendingActions()` só existe em `ProposalDetails`: ao tratar o evento, **consulte a proposta** (`$client->proposals->get($evento->proposalId)`, `GET v2/proposal/{id}`) e use `getPendingActions()` nela. O **envio de documento roda em job/worker, nunca na requisição web**: o orçamento de uma chamada de upload chega a 180 s e o backoff usa `usleep`, que bloqueia o processo do PHP-FPM.
+`ProposalWebhookEvent` aceita os dois formatos de payload: o v1 (`id_proposta` + status em inglês) e o v2 (retrato completo — `isDetailed` — com `eventReason`, `buyer`, `store` e `seller`, nos mesmos tipos `ProposalParticipantState` e `ProposalSellerState` da consulta da proposta). Na intermediação, `eventReason` também pode ser `ProposalEventReason::SELLER_ACCEPTED` ou `SELLER_REFUSED`. Responda `2xx` rápido e processe de forma assíncrona, deduplicando pelo header `Idempotency-Key` da notificação. O payload do webhook pode chegar fora de ordem e `getPendingActions()` só existe em `ProposalDetails`: ao tratar o evento, **consulte a proposta** (`$client->proposals->get($evento->proposalId)`, `GET v2/proposal/{id}`) e use `getPendingActions()` nela. O **envio de documento roda em job/worker, nunca na requisição web**: o orçamento de uma chamada de upload chega a 180 s e o backoff usa `usleep`, que bloqueia o processo do PHP-FPM.
 
 ## Resiliência
 
